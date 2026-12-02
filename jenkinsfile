@@ -1,0 +1,48 @@
+
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Build and Test') {
+            steps {
+                echo 'Building Maven Project...'
+                sh 'mvn clean test package'
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                echo 'Building Docker Image...'
+                sh 'docker build -t devops-demo:v3 .'
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                echo 'Deploying Application...'
+
+                sh '''
+                    docker stop devops-app-v3 || true
+                    docker rm devops-app-v3 || true
+
+                    docker run -d \
+                    --name devops-app-v3 \
+                    -p 8081:8080 \
+                    devops-demo:v3
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI/CD Pipeline completed successfully!'
+            echo 'Application deployed successfully!'
+        }
+
+        failure {
+            echo 'Pipeline failed. Check Console Output.'
+        }
+    }
+}
